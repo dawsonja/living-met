@@ -1,0 +1,14 @@
+{
+  "name": "living-met",
+  "version": "1.0.0",
+  "description": "Transform sculptures and portraits from The Metropolitan Museum of Art into talking, lip-synced 3D GNM-v4 heads",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^0.10.18",
+    "express": "^4.21.2",
+    "three": "^0.170.0"
+  }
+}

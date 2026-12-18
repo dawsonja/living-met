@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Living Met — Talking 3D Sculptures &amp; Portraits</title>
+  <meta name="description" content="Bring Greek marble statues, Egyptian pharaohs, Roman bronzes, and master portraits from The Metropolitan Museum of Art to life as talking 3D heads." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css?v=1" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three/build/three.module.js",
+        "three/addons/": "/vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main class="museum-shell">
+    <!-- Left Rail: Curated Met Collection + Live Search -->
+    <aside class="gallery-rail" aria-label="Met Museum Collection">
+      <div class="rail-header">
+        <div>
+          <div class="brand-title">Living Met</div>
+          <div class="brand-sub">Talking 3D Sculptures &amp; Portraits</div>
+        </div>
+        <form id="met-search-form" class="search-form">
+          <input id="met-search-input" class="search-input" type="search" placeholder="Search The Met (e.g. Greek Zeus)..." />
+          <button id="btn-met-search" class="icon-btn" type="submit">Go</button>
+        </form>
+      </div>
+
+      <div class="rail-subbar">
+        <span id="gallery-heading">Curated Masterpieces</span>
+        <div>
+          <button id="btn-reset-gallery" class="link-btn" hidden>Curated</button>
+          <label class="link-btn" style="cursor:pointer;">
+            <input id="custom-art-input" type="file" accept="image/*" hidden />
+            + Upload
+          </label>
+        </div>
+      </div>
+
+      <div id="artwork-list" class="artwork-list"></div>
+    </aside>
+
+    <!-- Center Stage: 3D Living Statue / Portrait on Museum Pedestal -->
+    <section class="pedestal-stage" aria-label="3D Talking Artwork Stage">
+      <div id="canvas-container"></div>
+
+      <!-- Museum Placard -->
+      <header class="museum-placard">
+        <img id="placard-thumb" class="placard-thumb" alt="Selected Met artwork" />
+        <div class="placard-text">
+          <h1 id="placard-title">Marble Head of an Athlete</h1>
+          <p id="placard-meta">Classical Greek · Pentelic Marble</p>
+          <a id="placard-link" class="placard-link" href="https://www.metmuseum.org/art/collection/search/248579" target="_blank" rel="noopener">View at The Met ↗</a>
+        </div>
+      </header>
+
+      <div id="stage-status" class="stage-status" role="status">
+        <span class="status-dot"></span>
+        <span id="status-text">Initializing gallery...</span>
+      </div>
+
+      <!-- Webcam Preview (shown in Eye-Contact or Puppet mode) -->
+      <aside id="webcam-pip" class="webcam-pip hidden" aria-label="Webcam Feed">
+        <video id="webcam-video" autoplay playsinline muted></video>
+        <div class="webcam-pip-label">
+          <span id="pip-mode-label">Eye Contact</span>
+          <button id="btn-stop-cam" class="link-btn" style="padding:0;">Off</button>
+        </div>
+      </aside>
+
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+      <!-- Loading / Sculpting Overlay -->
+      <div id="stage-overlay" class="stage-overlay">
+        <div id="overlay-title" class="overlay-title">Sculpting 3D Head...</div>
+        <div class="overlay-bar"><div id="overlay-bar-fill" class="overlay-bar-fill"></div></div>
+        <div id="overlay-sub" class="overlay-sub">Loading 3D parametric head model...</div>
+      </div>
+
+      <!-- Bottom Spoken Subtitle + Interactive Conversation Bar -->
+      <div class="conversation-dock">
+        <div id="speech-caption" class="speech-caption hidden"></div>
+        <div id="starter-row" class="starter-row"></div>
+        <form id="talk-form" class="talk-bar">
+          <button id="btn-mic" class="icon-btn mic-btn" type="button" title="Speak with your microphone">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+          </button>
+          <input id="talk-input" class="talk-input" type="text" placeholder="Ask this artwork a question, or type a line to recite..." autocomplete="off" />
+          <button id="btn-ask" class="icon-btn primary" type="submit">Ask</button>
+          <button id="btn-recite" class="icon-btn" type="button" title="Have the artwork speak your exact text aloud">Recite</button>
+          <button id="btn-stop-speech" class="icon-btn" type="button" title="Stop speaking" hidden>Stop</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Right Rail: Interaction Modes, Surface Finish, Voice & AI -->
+    <aside class="controls-rail" aria-label="Artwork Controls">
+      <div class="controls-body">
+        <div class="section-block">
+          <span class="section-label">Interaction Mode</span>
+          <div class="mode-stack">
+            <button class="mode-btn selected" data-mode="talk">
+              <strong>Talk &amp; Listen</strong>
+              <span>Ask questions by voice or text with live 3D lip-sync</span>
+            </button>
+            <button class="mode-btn" data-mode="eyecontact">
+              <strong>Eye-Contact Mode (Webcam)</strong>
+              <span>Statue tracks where you move &amp; looks right at you while talking</span>
+            </button>
+            <button class="mode-btn" data-mode="puppet">
+              <strong>Become the Artwork (Webcam)</strong>
+              <span>Mirror your live expressions, head pose, and tongue onto it</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <div class="section-head">
+            <span class="section-label">Surface &amp; Material</span>
+            <span id="fit-readout" class="mono-tag">--</span>
+          </div>
+          <div class="btn-grid">
+            <button class="ctrl-btn surface-btn selected" data-surface="projected">Original Artwork</button>
+            <button class="ctrl-btn surface-btn" data-surface="marble">Carved Marble</button>
+            <button class="ctrl-btn surface-btn" data-surface="bronze">Aged Bronze</button>
+            <button class="ctrl-btn surface-btn" data-surface="terracotta">Terracotta</button>
+            <button class="ctrl-btn surface-btn" data-surface="living">Living Flesh</button>
+            <button class="ctrl-btn surface-btn" data-surface="wireframe">Wireframe</button>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-head"><span>Artwork Texture Blend</span><span id="val-tex-blend">92%</span></div>
+            <input id="slider-tex-blend" type="range" min="0" max="100" value="92" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-head"><span>Sculpt Exaggeration</span><span id="val-sculpt-strength">1.05x</span></div>
+            <input id="slider-sculpt-strength" type="range" min="0" max="170" value="105" />
+          </div>
+        </div>
+
+        <div class="section-block">
+          <div class="section-head">
+            <span class="section-label">Voice &amp; Speech</span>
+            <button id="btn-mute" class="link-btn">Sound On</button>
+          </div>
+          <select id="voice-select" class="select-input" aria-label="Speech Voice">
+            <option value="">Auto-match artwork voice</option>
+          </select>
+          <div class="btn-grid">
+            <button id="btn-greet" class="ctrl-btn">Introduce Self</button>
+            <button id="btn-export-obj" class="ctrl-btn">Export .OBJ</button>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <div class="section-head">
+            <span class="section-label">Conversational AI</span>
+            <span id="ai-mode-tag" class="mono-tag">Curated</span>
+          </div>
+          <p class="helper-note">
+            Works out of the box using The Met’s historical records. Optionally enter a Gemini API key (kept only in your browser tab) for open-ended AI dialogue as any Met artwork.
+          </p>
+          <div class="key-row">
+            <input id="gemini-key-input" class="search-input" type="password" placeholder="Optional Gemini API key..." />
+            <button id="btn-save-key" class="icon-btn" type="button">Use</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script type="module" src="/app.js?v=1"></script>
+</body>
+</html>
